@@ -1,0 +1,41 @@
+name: Build victory.exe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Unpack the project
+        shell: pwsh
+        run: Expand-Archive -Path VIctory-NVIDIA-main-ajustado.zip -DestinationPath src -Force
+
+      - name: Install the Rust toolchain
+        working-directory: src/VIctory-NVIDIA-main
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src/VIctory-NVIDIA-main
+
+      - name: Build release
+        working-directory: src/VIctory-NVIDIA-main
+        run: cargo build --release --locked -p victory
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: victory-exe
+          path: src/VIctory-NVIDIA-main/target/release/victory.exe
+          if-no-files-found: error
